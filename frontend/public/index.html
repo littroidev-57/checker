@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Checker</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Email Checker</h1>
+        <p class="subtitle">Check if an email address is working</p>
+      </div>
+      <div id="backend-status" class="status-pill status-checking">
+        <span class="dot"></span>
+        <span id="backend-status-text">Checking backend...</span>
+      </div>
+    </header>
+
+    <section class="card search-card">
+      <form id="check-form">
+        <label for="to-email" class="input-label">Email address</label>
+        <div class="input-row">
+          <input
+            id="to-email"
+            name="to_email"
+            type="text"
+            inputmode="email"
+            placeholder="someone@gmail.com"
+            autocomplete="off"
+            required
+          />
+          <button id="submit-btn" type="submit">
+            <span id="submit-label">Check Email</span>
+          </button>
+        </div>
+
+        <div class="samples">
+          <span>Try sample:</span>
+          <button type="button" class="chip" data-email="mohsinansari4843@gmail.com">mohsinansari4843@gmail.com</button>
+          <button type="button" class="chip" data-email="thevamp97@gmail.com">thevamp97@gmail.com</button>
+          <button type="button" class="chip" data-email="vsm@littroi.com">vsm@littroi.com</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <section id="result-section" class="hidden">
+      <div id="verdict-card" class="card verdict-card">
+        <div class="verdict-top">
+          <div>
+            <div id="verdict-email" class="verdict-email"></div>
+            <div id="verdict-status" class="verdict-status"></div>
+          </div>
+          <span id="verdict-badge" class="badge"></span>
+        </div>
+        <p id="verdict-reason" class="verdict-reason"></p>
+      </div>
+    </section>
+
+    <section id="history-section" class="card history-card hidden">
+      <div class="raw-header">
+        <h2>Recent Checks</h2>
+        <button id="clear-history-btn" type="button" class="secondary-btn">Clear</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
