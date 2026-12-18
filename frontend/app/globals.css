@@ -134,7 +134,7 @@ button {
   font-family: inherit;
 }
 
-#submit-btn {
+.submit-btn {
   padding: 11px 22px;
   border-radius: 8px;
   border: none;
@@ -146,11 +146,11 @@ button {
   transition: background 0.15s ease;
 }
 
-#submit-btn:hover:not(:disabled) {
+.submit-btn:hover:not(:disabled) {
   background: var(--accent-hover);
 }
 
-#submit-btn:disabled {
+.submit-btn:disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }
@@ -186,10 +186,6 @@ button {
   border: 1px solid #fca5a5;
   color: #991b1b;
   margin-bottom: 16px;
-}
-
-.hidden {
-  display: none;
 }
 
 .verdict-card {
