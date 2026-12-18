@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-const SAMPLE_EMAILS = [
-  'mohsinansari4843@gmail.com',
-  'thevamp97@gmail.com',
-  'vsm@littroi.com',
-];
+
 
 function getVerdict(data) {
   const reach = data.is_reachable || 'unknown';
@@ -164,22 +160,6 @@ export default function HomePage() {
             </button>
           </div>
 
-          <div className="samples">
-            <span>Try sample:</span>
-            {SAMPLE_EMAILS.map((sample) => (
-              <button
-                key={sample}
-                type="button"
-                className="chip"
-                onClick={() => {
-                  setEmail(sample);
-                  runCheck(sample);
-                }}
-              >
-                {sample}
-              </button>
-            ))}
-          </div>
         </form>
       </section>
 
