@@ -101,7 +101,12 @@ export default function HomePage() {
         body: JSON.stringify({ to_email: cleanEmail }),
       });
 
-      const data = await res.json();
+      if (res.status === 401) {
+        window.location.replace('/login');
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || `Request failed with status ${res.status}`);
       }
@@ -113,6 +118,11 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleLogout() {
+    await fetch('/api/logout', { method: 'POST' }).catch(() => {});
+    window.location.replace('/login');
   }
 
   function handleSubmit(e) {
@@ -129,12 +139,17 @@ export default function HomePage() {
           <h1>Email Checker</h1>
           <p className="subtitle">Check if an email address is working</p>
         </div>
-        <div
-          id="backend-status"
-          className={`status-pill status-${backendStatus.state}`}
-        >
-          <span className="dot" />
-          <span id="backend-status-text">{backendStatus.text}</span>
+        <div className="header-actions">
+          <div
+            id="backend-status"
+            className={`status-pill status-${backendStatus.state}`}
+          >
+            <span className="dot" />
+            <span id="backend-status-text">{backendStatus.text}</span>
+          </div>
+          <button type="button" className="secondary-btn" onClick={handleLogout}>
+            Log Out
+          </button>
         </div>
       </header>
 

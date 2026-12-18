@@ -126,7 +126,8 @@ h2 {
   gap: 10px;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="password"] {
   width: 100%;
   padding: 12px 14px;
   border-radius: 9px;
@@ -138,7 +139,8 @@ input[type="text"] {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-input[type="text"]::placeholder {
+input[type="text"]::placeholder,
+input[type="password"]::placeholder {
   color: rgba(226, 232, 240, 0.42);
 }
 
@@ -356,4 +358,15 @@ button {
   .input-row {
     flex-direction: column;
   }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.login-container {
+  max-width: 480px;
+  padding-top: 15vh;
 }
