@@ -26,11 +26,11 @@ export async function POST(request) {
     return errorResponse('Unsupported request.', 415);
   }
 
-  // Rate limits per IP: 10 checks a minute, 100 an hour.
+  // Rate limits per IP: 60 checks a minute, 500 an hour.
   const ip = clientIp(request);
   for (const [name, limit, windowMs] of [
-    ['minute', 10, 60_000],
-    ['hour', 100, 60 * 60_000],
+    ['minute', 60, 60_000],
+    ['hour', 500, 60 * 60_000],
   ]) {
     const result = rateLimit(`check:${name}:${ip}`, limit, windowMs);
     if (!result.ok) {

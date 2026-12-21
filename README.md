@@ -6,7 +6,7 @@ Email verification backend (`check-if-email-exists`) and Next.js web frontend (`
 
 - **Backend secret:** the backend only accepts requests that carry the `x-reacher-secret` header. Only the frontend's server code knows the secret, so nobody can call the backend directly.
 - **Login page:** every page and API route requires logging in with `APP_PASSWORD`. Failed logins are limited to 5 per IP every 15 minutes.
-- **API route:** forwards only `to_email` to the backend, validates it, and limits each IP to 10 checks a minute and 100 an hour.
+- **API route:** forwards only `to_email` to the backend, validates it, and limits each IP to 60 checks a minute and 500 an hour.
 
 ## Run Backend (Docker)
 
