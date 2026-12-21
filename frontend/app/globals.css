@@ -246,6 +246,7 @@ button {
   color: var(--muted);
   font-size: 0.9rem;
   margin-bottom: 4px;
+  overflow-wrap: anywhere;
 }
 
 .verdict-status {
@@ -283,6 +284,8 @@ button {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badge-safe {
@@ -340,6 +343,7 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 9px 12px;
   border-radius: 8px;
   background: var(--surface-alt);
@@ -347,6 +351,11 @@ button {
   color: var(--text);
   text-align: left;
   font-size: 0.88rem;
+}
+
+.history-item > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .history-item:hover {
