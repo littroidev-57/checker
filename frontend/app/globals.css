@@ -337,6 +337,28 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(179, 255, 201, 0.3) transparent;
+}
+
+.history-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.history-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.history-list::-webkit-scrollbar-thumb {
+  background: rgba(179, 255, 201, 0.28);
+  border-radius: 999px;
+}
+
+.history-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(179, 255, 201, 0.45);
 }
 
 .history-item {
@@ -344,6 +366,7 @@ button {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
   padding: 9px 12px;
   border-radius: 8px;
   background: var(--surface-alt);

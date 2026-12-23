@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 
 
 
+const HISTORY_STORAGE_KEY = 'email-checker-history';
+const MAX_HISTORY_ITEMS = 100;
+
 function getVerdict(data) {
   const reach = data.is_reachable || 'unknown';
 
@@ -54,10 +57,40 @@ export default function HomePage() {
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
+  const [historyReady, setHistoryReady] = useState(false);
   const [backendStatus, setBackendStatus] = useState({
     state: 'checking',
     text: 'Checking backend...',
   });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setHistory(parsed.filter((item) => item && typeof item.input === 'string'));
+        }
+      }
+    } catch {
+      // Ignore storage errors (e.g. private browsing or invalid JSON).
+    } finally {
+      setHistoryReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!historyReady) return;
+    try {
+      if (history.length === 0) {
+        localStorage.removeItem(HISTORY_STORAGE_KEY);
+      } else {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+      }
+    } catch {
+      // Ignore storage quota or access errors.
+    }
+  }, [history, historyReady]);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,7 +145,7 @@ export default function HomePage() {
       }
 
       setResult(data);
-      setHistory((prev) => [data, ...prev].slice(0, 10));
+      setHistory((prev) => [data, ...prev].slice(0, MAX_HISTORY_ITEMS));
     } catch (err) {
       setError(err.message || 'Failed to check email');
     } finally {
