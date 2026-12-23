@@ -1,59 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
-
-
-const HISTORY_STORAGE_KEY = 'email-checker-history';
-const MAX_HISTORY_ITEMS = 100;
-
-function getVerdict(data) {
-  const reach = data.is_reachable || 'unknown';
-
-  if (reach === 'safe') {
-    return {
-      cls: 'safe',
-      label: 'Working',
-      badge: 'WORKING',
-      reason: 'Email is deliverable and safe to send to.',
-    };
-  }
-
-  if (reach === 'invalid') {
-    return {
-      cls: 'invalid',
-      label: 'Not Working',
-      badge: 'NOT WORKING',
-      reason: 'Email does not exist, is disabled, or cannot receive mail.',
-    };
-  }
-
-  if (reach === 'risky') {
-    const reasons = [];
-    if (data.smtp?.is_catch_all) reasons.push('catch-all domain');
-    if (data.smtp?.has_full_inbox) reasons.push('full inbox');
-    if (data.misc?.is_disposable) reasons.push('disposable email');
-    if (data.misc?.is_role_account) reasons.push('role account');
-    const detail = reasons.length ? ` (${reasons.join(', ')})` : '';
-    return {
-      cls: 'risky',
-      label: 'Not Confirmed',
-      badge: 'RISKY',
-      reason: `Cannot confirm if this mailbox works${detail}.`,
-    };
-  }
-
-  return {
-    cls: 'unknown',
-    label: 'Unable to Verify',
-    badge: 'UNKNOWN',
-    reason: 'Mail server blocked or timed out during verification.',
-  };
-}
+import { useCallback, useEffect, useState } from 'react';
+import Header from '../components/Header';
+import SingleCheckForm from '../components/SingleCheckForm';
+import BulkCheckForm from '../components/BulkCheckForm';
+import VerdictCard from '../components/VerdictCard';
+import HistoryCard from '../components/HistoryCard';
+import { HISTORY_STORAGE_KEY, MAX_HISTORY_ITEMS } from '../lib/emailChecker';
 
 export default function HomePage() {
-  const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState('single');
+  const [singleLoading, setSingleLoading] = useState(false);
+  const [bulkRunning, setBulkRunning] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
@@ -120,95 +78,61 @@ export default function HomePage() {
     };
   }, []);
 
-  async function runCheck(targetEmail) {
-    const cleanEmail = targetEmail.trim();
-    if (!cleanEmail) return;
-
-    setError('');
-    setLoading(true);
-
-    try {
-      const res = await fetch('/api/check_email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to_email: cleanEmail }),
-      });
-
-      if (res.status === 401) {
-        window.location.replace('/login');
-        return;
-      }
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed with status ${res.status}`);
-      }
-
-      setResult(data);
-      setHistory((prev) => [data, ...prev].slice(0, MAX_HISTORY_ITEMS));
-    } catch (err) {
-      setError(err.message || 'Failed to check email');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const handleResult = useCallback((data) => {
+    setResult(data);
+    setHistory((prev) => [data, ...prev].slice(0, MAX_HISTORY_ITEMS));
+  }, []);
 
   async function handleLogout() {
     await fetch('/api/logout', { method: 'POST' }).catch(() => {});
     window.location.replace('/login');
   }
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    runCheck(email);
-  }
-
-  const verdict = result ? getVerdict(result) : null;
-
   return (
     <div className="container">
-      <header className="header">
-        <div>
-          <h1>Email Checker</h1>
-          <p className="subtitle">Check if an email address is working</p>
-        </div>
-        <div className="header-actions">
-          <div
-            id="backend-status"
-            className={`status-pill status-${backendStatus.state}`}
-          >
-            <span className="dot" />
-            <span id="backend-status-text">{backendStatus.text}</span>
-          </div>
-          <button type="button" className="secondary-btn" onClick={handleLogout}>
-            Log Out
-          </button>
-        </div>
-      </header>
+      <Header backendStatus={backendStatus} onLogout={handleLogout} />
 
       <section className="card search-card">
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="to-email" className="input-label">
-            Email address
-          </label>
-          <div className="input-row">
-            <input
-              id="to-email"
-              name="to_email"
-              type="text"
-              inputMode="email"
-              placeholder="someone@gmail.com"
-              autoComplete="off"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <button id="submit-btn" className="submit-btn" type="submit" disabled={loading}>
-              {loading ? 'Checking...' : 'Check Email'}
-            </button>
-          </div>
+        <div className="mode-tabs" role="tablist" aria-label="Check mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'single'}
+            className={`mode-tab ${mode === 'single' ? 'mode-tab-active' : ''}`}
+            onClick={() => setMode('single')}
+          >
+            Single Email
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'bulk'}
+            className={`mode-tab ${mode === 'bulk' ? 'mode-tab-active' : ''}`}
+            onClick={() => setMode('bulk')}
+          >
+            Bulk (Paste / CSV)
+          </button>
+        </div>
 
-        </form>
+        <div hidden={mode !== 'single'}>
+          <SingleCheckForm
+            disabled={bulkRunning}
+            loading={singleLoading}
+            onLoadingChange={setSingleLoading}
+            onResult={handleResult}
+            onError={setError}
+          />
+        </div>
+
+        <div hidden={mode !== 'bulk'}>
+          <BulkCheckForm
+            singleLoading={singleLoading}
+            running={bulkRunning}
+            onRunningChange={setBulkRunning}
+            onResult={handleResult}
+            onError={setError}
+          />
+        </div>
       </section>
 
       {error && (
@@ -217,62 +141,13 @@ export default function HomePage() {
         </div>
       )}
 
-      {verdict && (
-        <section id="result-section">
-          <div id="verdict-card" className={`card verdict-card verdict-${verdict.cls}`}>
-            <div className="verdict-top">
-              <div>
-                <div id="verdict-email" className="verdict-email">
-                  {result.input}
-                </div>
-                <div id="verdict-status" className="verdict-status">
-                  {verdict.label}
-                </div>
-              </div>
-              <span id="verdict-badge" className={`badge badge-${verdict.cls}`}>
-                {verdict.badge}
-              </span>
-            </div>
-            <p id="verdict-reason" className="verdict-reason">
-              {verdict.reason}
-            </p>
-          </div>
-        </section>
-      )}
+      <VerdictCard result={result} />
 
-      {history.length > 0 && (
-        <section id="history-section" className="card history-card">
-          <div className="raw-header">
-            <h2>Recent Checks</h2>
-            <button
-              id="clear-history-btn"
-              type="button"
-              className="secondary-btn"
-              onClick={() => setHistory([])}
-            >
-              Clear
-            </button>
-          </div>
-          <div id="history-list" className="history-list">
-            {history.map((item, idx) => {
-              const itemVerdict = getVerdict(item);
-              return (
-                <button
-                  key={`${item.input}-${idx}`}
-                  type="button"
-                  className="history-item"
-                  onClick={() => setResult(item)}
-                >
-                  <span>{item.input}</span>
-                  <span className={`badge badge-${itemVerdict.cls}`}>
-                    {itemVerdict.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <HistoryCard
+        history={history}
+        onSelect={setResult}
+        onClear={() => setHistory([])}
+      />
     </div>
   );
 }
