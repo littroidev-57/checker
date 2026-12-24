@@ -32,22 +32,32 @@ export function extractEmails(rawText) {
 
 export function getVerdict(data) {
   const reach = data.is_reachable || 'unknown';
+  const catchAllVerifier = data.catch_all_verifier;
+  const vResult = catchAllVerifier?.result;
 
   if (reach === 'safe') {
+    const reason =
+      vResult === 'valid'
+        ? 'Email is deliverable (catch-all domain verified via OptimaVerifier).'
+        : 'Email is deliverable and safe to send to.';
     return {
       cls: 'safe',
       label: 'Working',
       badge: 'WORKING',
-      reason: 'Email is deliverable and safe to send to.',
+      reason,
     };
   }
 
   if (reach === 'invalid') {
+    const reason =
+      vResult === 'invalid'
+        ? 'Email does not exist or cannot receive mail (catch-all domain verified via OptimaVerifier).'
+        : 'Email does not exist, is disabled, or cannot receive mail.';
     return {
       cls: 'invalid',
       label: 'Not Working',
       badge: 'NOT WORKING',
-      reason: 'Email does not exist, is disabled, or cannot receive mail.',
+      reason,
     };
   }
 
@@ -57,6 +67,19 @@ export function getVerdict(data) {
     if (data.smtp?.has_full_inbox) reasons.push('full inbox');
     if (data.misc?.is_disposable) reasons.push('disposable email');
     if (data.misc?.is_role_account) reasons.push('role account');
+    if (vResult === 'timeout') {
+      reasons.push('OptimaVerifier timed out');
+    } else if (vResult === 'rate_limited') {
+      reasons.push('OptimaVerifier rate limit reached');
+    } else if (vResult === 'error') {
+      reasons.push('OptimaVerifier check failed');
+    } else if (
+      vResult === 'unknown' ||
+      vResult === 'catch-all' ||
+      vResult === 'out-of-storage'
+    ) {
+      reasons.push(`OptimaVerifier: ${vResult}`);
+    }
     const detail = reasons.length ? ` (${reasons.join(', ')})` : '';
     return {
       cls: 'risky',
@@ -93,6 +116,7 @@ export function downloadCsv(items, filenamePrefix = 'email-checks') {
     'is_role_account',
     'is_catch_all',
     'has_full_inbox',
+    'catch_all_verifier_result',
     'reason',
   ];
 
@@ -109,6 +133,7 @@ export function downloadCsv(items, filenamePrefix = 'email-checks') {
       item.misc?.is_role_account ?? '',
       item.smtp?.is_catch_all ?? '',
       item.smtp?.has_full_inbox ?? '',
+      item.catch_all_verifier?.result ?? '',
       v.reason,
     ]
       .map(csvCell)

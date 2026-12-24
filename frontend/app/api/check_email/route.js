@@ -1,4 +1,9 @@
 import { NextResponse } from 'next/server';
+import {
+  applyOptimaVerifierResult,
+  shouldVerifyCatchAll,
+  verifyWithOptimaVerifier,
+} from '../../../lib/optimaVerifier';
 import { clientIp, rateLimit } from '../../../lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -6,7 +11,10 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 1024;
-const BACKEND_TIMEOUT_MS = 50_000;
+const BACKEND_TIMEOUT_MS = 35_000;
+const TOTAL_BUDGET_MS = 55_000;
+const MAX_FALLBACK_BUDGET_MS = 25_000;
+const MIN_FALLBACK_BUDGET_MS = 5_000;
 // Practical email check: no spaces or special characters, something@domain.tld
 const EMAIL_PATTERN = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']{2,}$/;
 
@@ -64,13 +72,17 @@ export async function POST(request) {
   const headers = { 'Content-Type': 'application/json' };
   if (process.env.BACKEND_SECRET) headers['x-reacher-secret'] = process.env.BACKEND_SECRET;
 
+  const startedAt = Date.now();
+  const optimaApiKey = (process.env.OPTIMAVERIFIER_API_KEY || '').trim();
+  const reacherTimeoutMs = optimaApiKey ? BACKEND_TIMEOUT_MS : 50_000;
+
   try {
     const upstream = await fetch(`${backendUrl}/v0/check_email`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ to_email: toEmail }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+      signal: AbortSignal.timeout(reacherTimeoutMs),
     });
     const text = await upstream.text();
 
@@ -79,7 +91,28 @@ export async function POST(request) {
       return errorResponse('Verification failed. Please try again later.', 502);
     }
 
-    return new NextResponse(text, {
+    let responseBody = text;
+    if (optimaApiKey) {
+      try {
+        const reacherData = JSON.parse(text);
+        if (shouldVerifyCatchAll(reacherData)) {
+          const remainingBudgetMs = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+          const timeoutMs = Math.min(MAX_FALLBACK_BUDGET_MS, remainingBudgetMs);
+          if (timeoutMs >= MIN_FALLBACK_BUDGET_MS) {
+            const verifierResult = await verifyWithOptimaVerifier(toEmail, optimaApiKey, {
+              timeoutMs,
+            });
+            responseBody = JSON.stringify(
+              applyOptimaVerifierResult(reacherData, verifierResult)
+            );
+          }
+        }
+      } catch (parseErr) {
+        console.error('Failed to run catch-all fallback:', parseErr);
+      }
+    }
+
+    return new NextResponse(responseBody, {
       status: 200,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
     });
