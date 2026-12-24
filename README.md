@@ -47,4 +47,5 @@ Open http://localhost:3000 in your browser.
    - `BACKEND_SECRET`: same value as the backend's `RCH__HEADER_SECRET`
    - `APP_PASSWORD`: the login password
    - `SESSION_SECRET`: a random string of at least 32 characters (`openssl rand -hex 32`)
+   - `OPTIMAVERIFIER_API_KEY` *(optional)*: OptimaVerifier API key (`sk_live_...`) used as a fallback only when Reacher flags a domain as catch-all (`smtp.is_catch_all = true`)
 3. Deploy.
