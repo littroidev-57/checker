@@ -10,12 +10,43 @@ const KNOWN_STATUSES = new Set([
   'out-of-storage',
 ]);
 
+const SECURITY_GATEWAY_MX_SUFFIXES = [
+  '.sophos.com',
+  '.pphosted.com',
+  '.ppe-hosted.com',
+  '.mimecast.com',
+  '.barracudanetworks.com',
+];
+
+export function isSecurityGatewayMx(records) {
+  if (!Array.isArray(records) || records.length === 0) return false;
+  return records.some((record) => {
+    const host = String(record || '').trim().toLowerCase().replace(/\.$/, '');
+    return SECURITY_GATEWAY_MX_SUFFIXES.some(
+      (suffix) => host.endsWith(suffix) || host === suffix.slice(1)
+    );
+  });
+}
+
 export function shouldVerifyCatchAll(reacherData) {
+  if (reacherData?.misc?.is_disposable || reacherData?.smtp?.has_full_inbox) {
+    return false;
+  }
+
+  // Catch-all domains: SMTP accepts all addresses so Reacher can't tell.
+  if (reacherData?.is_reachable === 'risky' && reacherData?.smtp?.is_catch_all === true) {
+    return true;
+  }
+
+  // Known Secure Email Gateways (e.g. Sophos, Proofpoint, Mimecast, Barracuda)
+  // often reject direct SMTP probes with 554 5.7.1, which Reacher misreads as
+  // invalid. Only re-check these valid-syntax, mail-accepting SEG domains so
+  // regular invalid emails still burn 0 OptimaVerifier credits.
   return (
-    reacherData?.is_reachable === 'risky' &&
-    reacherData?.smtp?.is_catch_all === true &&
-    !reacherData?.misc?.is_disposable &&
-    !reacherData?.smtp?.has_full_inbox
+    reacherData?.is_reachable === 'invalid' &&
+    reacherData?.syntax?.is_valid_syntax === true &&
+    reacherData?.mx?.accepts_mail === true &&
+    isSecurityGatewayMx(reacherData?.mx?.records)
   );
 }
 
@@ -131,6 +162,14 @@ export function applyOptimaVerifierResult(reacherData, verifierResult) {
     if (next.smtp) {
       next.smtp.is_deliverable = false;
       next.smtp.has_full_inbox = true;
+    }
+    return next;
+  }
+
+  if (verifierResult.result === 'catch-all') {
+    next.is_reachable = 'risky';
+    if (next.smtp) {
+      next.smtp.is_catch_all = true;
     }
     return next;
   }

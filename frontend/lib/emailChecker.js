@@ -34,11 +34,12 @@ export function getVerdict(data) {
   const reach = data.is_reachable || 'unknown';
   const catchAllVerifier = data.catch_all_verifier;
   const vResult = catchAllVerifier?.result;
+  const fallbackContext = data.smtp?.is_catch_all ? 'catch-all domain' : 'security gateway';
 
   if (reach === 'safe') {
     const reason =
       vResult === 'valid'
-        ? 'Email is deliverable (catch-all domain verified via OptimaVerifier).'
+        ? `Email is deliverable (${fallbackContext} verified via OptimaVerifier).`
         : 'Email is deliverable and safe to send to.';
     return {
       cls: 'safe',
@@ -51,7 +52,7 @@ export function getVerdict(data) {
   if (reach === 'invalid') {
     const reason =
       vResult === 'invalid'
-        ? 'Email does not exist or cannot receive mail (catch-all domain verified via OptimaVerifier).'
+        ? `Email does not exist or cannot receive mail (${fallbackContext} verified via OptimaVerifier).`
         : 'Email does not exist, is disabled, or cannot receive mail.';
     return {
       cls: 'invalid',
