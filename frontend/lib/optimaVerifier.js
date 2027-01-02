@@ -39,11 +39,14 @@ export function shouldVerifyCatchAll(reacherData) {
   }
 
   // Known Secure Email Gateways (e.g. Sophos, Proofpoint, Mimecast, Barracuda)
-  // often reject direct SMTP probes with 554 5.7.1, which Reacher misreads as
-  // invalid. Only re-check these valid-syntax, mail-accepting SEG domains so
-  // regular invalid emails still burn 0 OptimaVerifier credits.
+  // often reject direct SMTP probes with 554 5.7.1 (misread as invalid) or
+  // block/greylist/time out (returned as unknown). Re-check only these
+  // valid-syntax, mail-accepting SEG domains so regular emails still cost 0 credits.
+  const isUnverifiedSegResult =
+    reacherData?.is_reachable === 'invalid' || reacherData?.is_reachable === 'unknown';
+
   return (
-    reacherData?.is_reachable === 'invalid' &&
+    isUnverifiedSegResult &&
     reacherData?.syntax?.is_valid_syntax === true &&
     reacherData?.mx?.accepts_mail === true &&
     isSecurityGatewayMx(reacherData?.mx?.records)
