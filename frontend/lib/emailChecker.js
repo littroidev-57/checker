@@ -90,11 +90,22 @@ export function getVerdict(data) {
     };
   }
 
+  let unknownDetail = '';
+  if (vResult === 'timeout') {
+    unknownDetail = ' (OptimaVerifier timed out)';
+  } else if (vResult === 'rate_limited') {
+    unknownDetail = ' (OptimaVerifier rate limit reached)';
+  } else if (vResult === 'error') {
+    unknownDetail = ' (OptimaVerifier check failed)';
+  } else if (vResult === 'unknown') {
+    unknownDetail = ' (OptimaVerifier: unknown)';
+  }
+
   return {
     cls: 'unknown',
     label: 'Unable to Verify',
     badge: 'UNKNOWN',
-    reason: 'Mail server blocked or timed out during verification.',
+    reason: `Mail server blocked or timed out during verification${unknownDetail}.`,
   };
 }
 
